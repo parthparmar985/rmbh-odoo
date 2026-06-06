@@ -1,0 +1,100 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String?
+  email     String   @unique
+  password  String
+  role      String   @default("VENDOR") // ADMIN, OFFICER, APPROVER, VENDOR
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  vendorProfile VendorProfile?
+}
+
+model VendorProfile {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id])
+  companyName  String
+  gstDetails   String?
+  category     String?
+  contactPhone String?
+  status       String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  quotations   Quotation[]
+}
+
+model RFQ {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  quantity    Int
+  deadline    DateTime
+  status      String   @default("OPEN") // OPEN, CLOSED, AWARDED
+  createdBy   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  quotations  Quotation[]
+}
+
+model Quotation {
+  id               String        @id @default(cuid())
+  rfqId            String
+  rfq              RFQ           @relation(fields: [rfqId], references: [id])
+  vendorId         String
+  vendor           VendorProfile @relation(fields: [vendorId], references: [id])
+  price            Float
+  deliveryTimeline String
+  notes            String?
+  status           String        @default("PENDING") // PENDING, APPROVED, REJECTED
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  purchaseOrder    PurchaseOrder?
+}
+
+model Approval {
+  id          String   @id @default(cuid())
+  targetType  String   // "RFQ" or "QUOTATION"
+  targetId    String
+  approverId  String
+  status      String   @default("PENDING") // PENDING, APPROVED, REJECTED
+  remarks     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PurchaseOrder {
+  id          String    @id @default(cuid())
+  poNumber    String    @unique
+  quotationId String    @unique
+  quotation   Quotation @relation(fields: [quotationId], references: [id])
+  total       Float
+  tax         Float
+  status      String    @default("ISSUED") // ISSUED, COMPLETED, CANCELLED
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  invoice     Invoice?
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  invoiceNumber String        @unique
+  poId          String        @unique
+  purchaseOrder PurchaseOrder @relation(fields: [poId], references: [id])
+  amount        Float
+  status        String        @default("PENDING") // PENDING, PAID, CANCELLED
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
